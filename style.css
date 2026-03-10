@@ -1,0 +1,254 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f1117;
+  --surface:   #1a1d27;
+  --surface2:  #22263a;
+  --border:    #2e3350;
+  --accent:    #6366f1;
+  --accent2:   #818cf8;
+  --success:   #22c55e;
+  --warning:   #f59e0b;
+  --text:      #e2e8f0;
+  --muted:     #64748b;
+  --radius:    12px;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+header {
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+}
+header .logo {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; color: #fff;
+  flex-shrink: 0;
+}
+header h1 { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
+header p  { font-size: 13px; color: var(--muted); margin-top: 1px; }
+.badge {
+  margin-left: auto;
+  background: #1e3a2a;
+  color: var(--success);
+  border: 1px solid #166534;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── Main layout ── */
+main {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── Drop zone ── */
+#drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 52px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  position: relative;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(99,102,241,.07);
+}
+#drop-zone input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+#drop-zone .icon {
+  font-size: 44px; margin-bottom: 12px; opacity: .7;
+}
+#drop-zone h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+#drop-zone p  { font-size: 13px; color: var(--muted); }
+#drop-zone .or {
+  display: inline-block; margin: 14px 0;
+  font-size: 12px; color: var(--muted);
+}
+#drop-zone .btn-browse {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 9px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+/* ── Options bar ── */
+#options-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+#options-bar label { font-size: 13px; color: var(--muted); margin-right: 6px; }
+#options-bar select, #options-bar input[type="text"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  outline: none;
+}
+#options-bar select:focus, #options-bar input:focus {
+  border-color: var(--accent);
+}
+.option-group { display: flex; align-items: center; gap: 8px; }
+.separator { width: 1px; height: 28px; background: var(--border); }
+
+/* ── Info strip ── */
+#info-strip {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stat { display: flex; flex-direction: column; }
+.stat .val { font-size: 22px; font-weight: 700; color: var(--accent2); }
+.stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+#info-strip .file-name {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Export buttons ── */
+#export-bar {
+  display: none;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+}
+.btn:hover  { opacity: .85; }
+.btn:active { transform: scale(.97); }
+.btn-csv   { background: #16a34a; color: #fff; }
+.btn-xlsx  { background: #1d6fa5; color: #fff; }
+.btn-reset { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+/* ── Preview table ── */
+#preview-wrap {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#preview-wrap .preview-header {
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#preview-wrap .preview-header span { color: var(--text); }
+.table-scroll {
+  overflow-x: auto;
+  max-height: 420px;
+  overflow-y: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+thead th {
+  background: var(--surface2);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--accent2);
+  white-space: nowrap;
+  position: sticky; top: 0; z-index: 1;
+  border-bottom: 1px solid var(--border);
+}
+tbody tr:nth-child(even) { background: rgba(255,255,255,.02); }
+tbody tr:hover { background: rgba(99,102,241,.08); }
+tbody td {
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(46,51,80,.5);
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-null  { color: var(--muted); font-style: italic; }
+.cell-num   { color: #7dd3fc; }
+.cell-bool  { color: #f0abfc; }
+
+/* ── Error ── */
+#error-box {
+  display: none;
+  background: #2d1515;
+  border: 1px solid #7f1d1d;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-size: 14px;
+  color: #fca5a5;
+}
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 18px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+footer strong { color: var(--success); }

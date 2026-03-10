@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON → CSV / Excel Converter</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">{}</div>
+  <div>
+    <h1>JSON → CSV / Excel Converter</h1>
+    <p>100% local conversion — no data sent over the internet</p>
+  </div>
+  <span class="badge">100% offline</span>
+</header>
+
+<main>
+
+  <!-- Drop zone -->
+  <div id="drop-zone">
+    <input type="file" id="file-input" accept=".json,application/json" />
+    <div class="icon">&#128196;</div>
+    <h2>Drag & drop your JSON file here</h2>
+    <p>Supported format: .json — arrays, objects, nesting automatically flattened</p>
+    <div class="or">— or —</div><br/>
+    <button class="btn-browse">Browse files</button>
+  </div>
+
+  <!-- Error -->
+  <div id="error-box"></div>
+
+  <!-- Options -->
+  <div id="options-bar">
+    <div class="option-group">
+      <label for="sep">CSV Separator</label>
+      <select id="sep">
+        <option value=",">Comma  ,</option>
+        <option value=";">Semicolon  ;</option>
+        <option value="&#9;">Tab  \t</option>
+        <option value="|">Pipe  |</option>
+      </select>
+    </div>
+    <div class="separator"></div>
+    <div class="option-group">
+      <label for="sheet-name">Sheet name</label>
+      <input type="text" id="sheet-name" value="Data" maxlength="31" style="width:120px" />
+    </div>
+    <div class="separator"></div>
+    <div class="option-group">
+      <label for="flatten-depth">Flatten depth</label>
+      <select id="flatten-depth">
+        <option value="1">1 level</option>
+        <option value="2" selected>2 levels</option>
+        <option value="3">3 levels</option>
+        <option value="99">Unlimited</option>
+      </select>
+    </div>
+    <div class="separator"></div>
+    <div class="option-group">
+      <label>
+        <input type="checkbox" id="bom-check" checked />
+        BOM UTF-8 (Excel)
+      </label>
+    </div>
+  </div>
+
+  <!-- Info strip -->
+  <div id="info-strip">
+    <div class="stat"><span class="val" id="stat-rows">0</span><span class="lbl">Rows</span></div>
+    <div class="stat"><span class="val" id="stat-cols">0</span><span class="lbl">Columns</span></div>
+    <div class="stat"><span class="val" id="stat-size">0</span><span class="lbl">Size</span></div>
+    <span class="file-name" id="stat-name"></span>
+  </div>
+
+  <!-- Export buttons -->
+  <div id="export-bar">
+    <button class="btn btn-csv"  id="btn-csv">
+      &#128196; Export CSV
+    </button>
+    <button class="btn btn-xlsx" id="btn-xlsx">
+      &#128202; Export Excel (.xlsx)
+    </button>
+    <button class="btn btn-reset" id="btn-reset">
+      &#10006; Reset
+    </button>
+  </div>
+
+  <!-- Preview -->
+  <div id="preview-wrap">
+    <div class="preview-header">
+      Data preview <span id="preview-count"></span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  All processing happens <strong>exclusively in your browser</strong>.
+  No data is ever sent to a server.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

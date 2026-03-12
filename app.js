@@ -34,34 +34,79 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files[0]) processFile(fileInput.files[0]);
 });
 
-// ─── Core: flatten a nested object ───────────────────────────────────────────
+// ─── Core: flatten a nested object → returns array of row objects ─────────────
+// Each array field explodes into multiple rows (cartesian product).
 function flattenObject(obj, prefix, depth, maxDepth) {
-  const result = {};
+  let rows = [{}];
+
   for (const key of Object.keys(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
     const val = obj[key];
-    if (val !== null && typeof val === 'object' && !Array.isArray(val) && depth < maxDepth) {
-      Object.assign(result, flattenObject(val, fullKey, depth + 1, maxDepth));
-    } else if (Array.isArray(val)) {
-      result[fullKey] = JSON.stringify(val);
+
+    let partials;
+    if (val !== null && typeof val === 'object' && depth < maxDepth) {
+      if (Array.isArray(val)) {
+        // Arrays are "free" depth-wise; explode into one partial per element
+        partials = flattenArray(val, fullKey, depth, maxDepth);
+      } else {
+        partials = flattenObject(val, fullKey, depth + 1, maxDepth);
+      }
+    } else if (val !== null && typeof val === 'object') {
+      // depth limit reached — serialize as JSON
+      partials = [{ [fullKey]: JSON.stringify(val) }];
     } else {
-      result[fullKey] = val;
+      partials = [{ [fullKey]: val }];
+    }
+
+    // Cross-join existing rows with the new partials
+    const next = [];
+    for (const row of rows) {
+      for (const p of partials) {
+        next.push({ ...row, ...p });
+      }
+    }
+    rows = next;
+  }
+
+  return rows;
+}
+
+// ─── Core: explode an array → one set of rows per element ────────────────────
+function flattenArray(arr, prefix, depth, maxDepth) {
+  // Empty array: contribute nothing, preserve the parent row
+  if (arr.length === 0) return [{}];
+
+  const rows = [];
+  for (const val of arr) {
+    if (val !== null && typeof val === 'object' && depth < maxDepth) {
+      if (Array.isArray(val)) {
+        rows.push(...flattenArray(val, prefix, depth, maxDepth));
+      } else {
+        rows.push(...flattenObject(val, prefix, depth, maxDepth));
+      }
+    } else if (val !== null && typeof val === 'object') {
+      rows.push({ [prefix]: JSON.stringify(val) });
+    } else {
+      rows.push({ [prefix]: val });
     }
   }
-  return result;
+  return rows;
 }
 
 // ─── Normalize JSON to row array ─────────────────────────────────────────────
 function normalizeToRows(data, maxDepth) {
+  // Unwrap common wrapper objects: { data: [...] }, { records: [...] }, etc.
   if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
     const keys = Object.keys(data);
     if (keys.length === 1) {
       const inner = data[keys[0]];
       if (Array.isArray(inner)) data = inner;
     } else {
+      // Try to find the first array-valued key
       const arrKey = keys.find(k => Array.isArray(data[k]));
       if (arrKey && keys.length <= 4) data = data[arrKey];
       else {
+        // Treat the whole object as a single row
         data = [data];
       }
     }
@@ -69,13 +114,13 @@ function normalizeToRows(data, maxDepth) {
 
   if (!Array.isArray(data)) data = [data];
 
-  return data.map(item => {
-    if (item === null || typeof item !== 'object') return { value: item };
+  return data.flatMap(item => {
+    if (item === null || typeof item !== 'object') return [{ value: item }];
     return flattenObject(item, '', 0, maxDepth);
   });
 }
 
-// ─── Build ordered headers ────────────────────────────────────────────────────
+// ─── Build ordered headers (union of all keys, preserving first-seen order) ──
 function buildHeaders(rows) {
   const seen = new Set();
   const hdrs = [];
@@ -107,26 +152,33 @@ function processFile(file) {
   reader.readAsText(file, 'UTF-8');
 }
 
+// Re-process when flatten depth changes (if a file is loaded)
 document.getElementById('flatten-depth').addEventListener('change', () => {
   if (sourceFile) processFile(sourceFile);
 });
 
 // ─── Render UI after successful parse ────────────────────────────────────────
 function renderUI(file) {
+  // Stats
   statRows.textContent = parsedRows.length.toLocaleString('en-US');
   statCols.textContent = headers.length.toLocaleString('en-US');
   statSize.textContent = formatBytes(file.size);
   statName.textContent = file.name;
   infoStrip.style.display = 'flex';
+
+  // Export bar
   exportBar.style.display = 'flex';
 
+  // Preview (max 200 rows for performance)
   const previewRows = parsedRows.slice(0, 200);
   previewCount.textContent = `— ${previewRows.length} / ${parsedRows.length} rows shown`;
 
+  // Table head
   tableHead.innerHTML = '<tr>' + headers.map(h =>
     `<th title="${escHtml(h)}">${escHtml(h)}</th>`
   ).join('') + '</tr>';
 
+  // Table body
   tableBody.innerHTML = previewRows.map(row =>
     '<tr>' + headers.map(h => {
       const val = row[h];
@@ -147,8 +199,10 @@ document.getElementById('btn-csv').addEventListener('click', () => {
   const bom = document.getElementById('bom-check').checked;
   const lines = [];
 
+  // Header row
   lines.push(headers.map(h => csvCell(h, sep)).join(sep));
 
+  // Data rows
   for (const row of parsedRows) {
     lines.push(headers.map(h => {
       const v = row[h];
@@ -162,6 +216,7 @@ document.getElementById('btn-csv').addEventListener('click', () => {
 });
 
 function csvCell(val, sep) {
+  // Quote if contains sep, quote, newline
   if (val.includes(sep) || val.includes('"') || val.includes('\n') || val.includes('\r')) {
     return '"' + val.replace(/"/g, '""') + '"';
   }
@@ -172,6 +227,7 @@ function csvCell(val, sep) {
 document.getElementById('btn-xlsx').addEventListener('click', () => {
   const sheetName = (document.getElementById('sheet-name').value.trim() || 'Data').slice(0, 31);
 
+  // Build array-of-arrays for SheetJS
   const aoa = [headers];
   for (const row of parsedRows) {
     aoa.push(headers.map(h => {
@@ -183,6 +239,7 @@ document.getElementById('btn-xlsx').addEventListener('click', () => {
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(aoa);
 
+  // Auto column width
   const colWidths = headers.map((h, ci) => {
     let max = h.length;
     for (let ri = 1; ri < Math.min(aoa.length, 100); ri++) {
